@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkillCircuit - AI Content & Art Style Studio (@skillcircuit)</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --border-color: #334155;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --accent: #06b6d4;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --success: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background-color: var(--bg-color); color: var(--text); padding: 20px; line-height: 1.6; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 30px; border-bottom: 1px solid var(--border-color); padding-bottom: 20px; }
+    header h1 { font-size: 2.5rem; color: var(--accent); margin-bottom: 5px; }
+    header p { color: var(--text-muted); font-size: 1.1rem; }
+    .section-title { font-size: 1.5rem; color: var(--primary); margin: 30px 0 15px; border-left: 4px solid var(--accent); padding-left: 10px; }
+    .card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+    .tracker-steps { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 15px; }
+    .step-item { flex: 1; min-width: 180px; background: #0f172a; border: 1px solid var(--border-color); border-radius: 6px; padding: 12px; text-align: center; cursor: pointer; transition: all 0.2s; }
+    .step-item.active { border-color: var(--accent); background: rgba(6, 182, 212, 0.1); }
+    .step-item.completed { border-color: var(--success); }
+    .step-num { font-weight: bold; color: var(--accent); display: block; margin-bottom: 4px; }
+    label { display: block; margin-bottom: 6px; font-weight: 500; color: var(--text); }
+    input[type="text"], textarea { width: 100%; padding: 10px; background: #0f172a; border: 1px solid var(--border-color); border-radius: 6px; color: var(--text); margin-bottom: 12px; font-size: 0.95rem; }
+    textarea { resize: vertical; min-height: 80px; }
+    button { background: var(--primary); color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 500; transition: background 0.2s; }
+    button:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--border-color); }
+    .btn-secondary:hover { background: #475569; }
+    .btn-accent { background: var(--accent); color: #0f172a; font-weight: bold; }
+    .btn-accent:hover { background: #0891b2; color: white; }
+    .tags-container { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; }
+    .tag-chip { background: #334155; padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; cursor: pointer; border: 1px solid transparent; }
+    .tag-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .style-buttons-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; }
+    .style-btn { background: #0f172a; border: 1px solid var(--border-color); color: var(--text); font-size: 0.85rem; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+    .style-btn.selected { border-color: var(--accent); background: rgba(6, 182, 212, 0.2); }
+    .styles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+    .style-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 8px; padding: 15px; display: flex; flex-direction: column; justify-content: space-between; }
+    .style-card h3 { color: var(--accent); margin-bottom: 8px; font-size: 1.1rem; }
+    .style-card p { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px; }
+    .style-actions { display: flex; gap: 6px; margin-top: 10px; }
+    .style-actions button { font-size: 0.75rem; padding: 6px 10px; flex: 1; }
+    .code-preview { display: none; background: #0f172a; border: 1px solid var(--border-color); border-radius: 4px; padding: 8px; font-family: monospace; font-size: 0.8rem; margin-top: 10px; color: #a5f3fc; white-space: pre-wrap; word-break: break-all; }
+    .tips-list { list-style: none; }
+    .tips-list li { background: #0f172a; border-left: 3px solid var(--accent); padding: 10px 15px; margin-bottom: 8px; border-radius: 0 6px 6px 0; font-size: 0.9rem; }
+    .toast { position: fixed; bottom: 20px; right: 20px; background: var(--success); color: white; padding: 10px 20px; border-radius: 6px; display: none; z-index: 1000; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>SkillCircuit</h1>
+      <p>@skillcircuit &bull; skillcircuit.github.io &bull; AI Content & Art Style Studio</p>
+    </header>
+    <h2 class="section-title">Mera Safar (5-Step Progress Tracker)</h2>
+    <div class="card">
+      <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 10px;">Apne reel/video content creation journey ke steps track karein:</p>
+      <div class="tracker-steps" id="trackerSteps">
+        <div class="step-item active" onclick="toggleStep(1)" id="step-1">
+          <span class="step-num">Step 1</span>
+          <span>Topic & Idea</span>
+        </div>
+        <div class="step-item" onclick="toggleStep(2)" id="step-2">
+          <span class="step-num">Step 2</span>
+          <span>ElevenLabs Awaaz Tags</span>
+        </div>
+        <div class="step-item" onclick="toggleStep(3)" id="step-3">
+          <span class="step-num">Step 3</span>
+          <span>Art Style Select</span>
+        </div>
+        <div class="step-item" onclick="toggleStep(4)" id="step-4">
+          <span class="step-num">Step 4</span>
+          <span>Master Reel Prompt</span>
+        </div>
+        <div class="step-item" onclick="toggleStep(5)" id="step-5">
+          <span class="step-num">Step 5</span>
+          <span>Generate & Publish</span>
+        </div>
+      </div>
+    </div>
+    <h2 class="section-title">Script Prompt Generator</h2>
+    <div class="card">
+      <label for="scriptTopic">Enter Video Topic / Concept:</label>
+      <input type="text" id="scriptTopic" placeholder="e.g. History of Ancient Indian Science, Artificial Intelligence Future..." value="AI and Ancient Indian Knowledge">
+      <button onclick="generateScriptPrompt()">Generate Script Prompt</button>
+      <div style="margin-top: 15px;">
+        <label for="generatedScriptPrompt">Generated Prompt for Script Creation:</label>
+        <textarea id="generatedScriptPrompt" readonly placeholder="Click Generate to produce script prompt..."></textarea>
+        <button class="btn-secondary" onclick="copyToClipboard('generatedScriptPrompt')">Copy Script Prompt</button>
+      </div>
+    </div>
+    <h2 class="section-title">ElevenLabs Awaaz ke Tags & Tag Lab</h2>
+    <div class="card">
+      <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 12px;">Tag Lab: Click any tag below to insert it into your voiceover script preview!</p>
+      <div class="tags-container">
+        <div class="tag-chip" onclick="insertTag('[whispering]')">[whispering]</div>
+        <div class="tag-chip" onclick="insertTag('[excited]')">[excited]</div>
+        <div class="tag-chip" onclick="insertTag('[dramatic pause]')">[dramatic pause]</div>
+        <div class="tag-chip" onclick="insertTag('[gasp]')">[gasp]</div>
+        <div class="tag-chip" onclick="insertTag('[laughing]')">[laughing]</div>
+        <div class="tag-chip" onclick="insertTag('[sigh]')">[sigh]</div>
+        <div class="tag-chip" onclick="insertTag('[serious]')">[serious]</div>
+        <div class="tag-chip" onclick="insertTag('[fast-paced]')">[fast-paced]</div>
+        <div class="tag-chip" onclick="insertTag('[mysterious tone]')">[mysterious tone]</div>
+        <div class="tag-chip" onclick="insertTag('[epic voice]')">[epic voice]</div>
+      </div>
+      <label for="voiceoverScript">Voiceover Script Preview (Interactive Tag Lab):</label>
+      <textarea id="voiceoverScript" placeholder="Type script or click tags above...">[excited] Namaste dosto! [dramatic pause] Aaj SkillCircuit par dekhiye ek anokhi kahani... [whispering] jo aapne kabhi nahi suni.</textarea>
+      <button class="btn-secondary" onclick="copyToClipboard('voiceoverScript')">Copy Voiceover Script</button>
+    </div>
+    <h2 class="section-title">Master Reel Prompt Builder</h2>
+    <div class="card">
+      <label for="creatorHandle">Creator Handle / Branding:</label>
+      <input type="text" id="creatorHandle" value="@skillcircuit">
+      <label for="masterScriptInput">Script / Scene Description:</label>
+      <textarea id="masterScriptInput" placeholder="Enter script scene description...">An epic scene of an ancient scholar studying cosmic constellations with glowing instruments in a traditional setting.</textarea>
+      <label>Select Art Style (Click to apply):</label>
+      <div class="style-buttons-grid" id="styleButtonsGrid">
+        <button class="style-btn" onclick="selectStyle('Pattachitra', this)">Pattachitra</button>
+        <button class="style-btn" onclick="selectStyle('Kathputli', this)">Kathputli</button>
+        <button class="style-btn" onclick="selectStyle('Purani kahani kitaab', this)">Purani kahani kitaab</button>
+        <button class="style-btn" onclick="selectStyle('Pastel watercolor', this)">Pastel watercolor</button>
+        <button class="style-btn" onclick="selectStyle('Madhubani', this)">Madhubani</button>
+        <button class="style-btn" onclick="selectStyle('Warli', this)">Warli</button>
+        <button class="style-btn" onclick="selectStyle('Kalighat', this)">Kalighat</button>
+        <button class="style-btn" onclick="selectStyle('Gond', this)">Gond</button>
+        <button class="style-btn" onclick="selectStyle('Pahari miniature', this)">Pahari miniature</button>
+        <button class="style-btn" onclick="selectStyle('Tanjore', this)">Tanjore</button>
+        <button class="style-btn" onclick="selectStyle('Chhaya kathputli', this)">Chhaya kathputli</button>
+        <button class="style-btn" onclick="selectStyle('Andheri pauranik roshni', this)">Andheri pauranik roshni</button>
+      </div>
+      <button class="btn-accent" onclick="buildMasterPrompt()" style="margin-bottom: 15px;">Build Master Prompt</button>
+      <label for="assembledMasterPrompt">Assembled Master Reel Prompt:</label>
+      <textarea id="assembledMasterPrompt" readonly placeholder="Assembled prompt will appear here..."></textarea>
+      <button class="btn-secondary" onclick="copyToClipboard('assembledMasterPrompt')">Copy Master Prompt</button>
+    </div>
+    <h2 class="section-title">12 Indian & Mythological Art Styles Gallery</h2>
+    <div class="styles-grid" id="stylesGrid"></div>
+    <h2 class="section-title">Zaroori Baatein & Troubleshooting Tips (@skillcircuit)</h2>
+    <div class="card">
+      <ul class="tips-list">
+        <li><strong>Aspect Ratio (9:16):</strong> SkillCircuit reels require vertical aspect ratio `--ar 9:16` for optimal Instagram & YouTube Shorts viewing.</li>
+        <li><strong>ElevenLabs Tag Placement:</strong> Voice tags like `[dramatic pause]` should be placed immediately before the phrase to ensure natural speech cadence.</li>
+        <li><strong>Style Consistency:</strong> Combine master style prompts with `@skillcircuit` handle in prompt builder to maintain visual identity across video series.</li>
+        <li><strong>Negative Prompts:</strong> Include `blurry, low quality, distorted hands, modern digital glitches, signature, watermark` in prompt settings.</li>
+        <li><strong>Prompt Resolution & Lighting:</strong> For mythological & story scenes, use `8k resolution, cinematic atmosphere, 80mm lens, ultra-detailed textures`.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="toast" id="toast">Copied to clipboard!</div>
+  <script>
+    const artStylesData = [
+      { id: "pattachitra", name: "Pattachitra", desc: "Traditional Odisha scroll painting style with bold black outlines, rich floral borders, decorative mythological narrative detailing.", prompt: "Pattachitra art style, traditional Odisha scroll painting, bold black ink outlines, intricate narrative borders, natural earth pigments, mythic Indian iconography, rich detailed craftsmanship, 8k resolution --ar 9:16" },
+      { id: "kathputli", name: "Kathputli", desc: "Rajasthani string puppet aesthetic featuring vibrant handcrafted wooden figures, embroidered textiles, puppet stage lighting.", prompt: "Rajasthani Kathputli puppet visual style, wooden puppet texture, colorful Rajasthani bandhani backdrop, expressive painted wooden face, string puppet stage lighting, dramatic folk aesthetics --ar 9:16" },
+      { id: "purani_kahani_kitaab", name: "Purani kahani kitaab", desc: "Vintage Indian storybook illustration with aged parchment texture, nostalgic line drawings, soft muted color palette.", prompt: "Purani kahani kitaab illustration style, vintage Indian children storybook aesthetic, aged yellowed parchment paper texture, hand-drawn vintage ink art, nostalgic warm color wash --ar 9:16" },
+      { id: "pastel_watercolor", name: "Pastel watercolor", desc: "Soft dreamlike pastel watercolor washes with gentle gradients, ethereal light, fluid artistic pigment blending.", prompt: "Soft pastel watercolor painting style, dreamy fluid color washes, gentle atmospheric lighting, romantic Indian folklore scene, delicate ink details, ethereal paper texture --ar 9:16" },
+      { id: "madhubani", name: "Madhubani", desc: "Mithila folk art style featuring double-line outlines, geometric patterns, vibrant natural dye fills, rich peacock & floral motifs.", prompt: "Madhubani Mithila folk art style, precise double ink line work, geometric filler patterns, vivid natural dyes, symbolic Indian flora and fauna motifs, traditional hand-painted wall art --ar 9:16" },
+      { id: "warli", name: "Warli", desc: "Maharashtra Warli tribal art, minimalist white geometric figures on terracotta red background, rhythmic community storytelling.", prompt: "Warli tribal art style, white pigment geometric stick figures, terracotta red mud wall background, central circular community dance motif, minimalist ancient Indian tribal canvas --ar 9:16" },
+      { id: "kalighat", name: "Kalighat", desc: "19th century Bengal Kalighat paintings, expressive sweeping brush strokes, bold simplified volumetric figures, subtle shading.", prompt: "Kalighat painting style, 19th-century Bengal art, bold fluid watercolor brushwork, sweeping curvilinear outlines, dramatic expressive figures, simple backdrop --ar 9:16" },
+      { id: "gond", name: "Gond", desc: "Madhya Pradesh Gond tribal art with vibrant patterns of dots, lines, dash textures forming mystical flora and mythological creatures.", prompt: "Gond tribal art style, intricate pattern fill of dots and lines, vibrant complementary colors, sacred mystical nature motifs, detailed Indian indigenous artwork --ar 9:16" },
+      { id: "pahari_miniature", name: "Pahari miniature", desc: "Himalayan miniature painting style with delicate refined details, lush natural landscapes, gold accents, serene romantic mood.", prompt: "Pahari miniature painting style, delicate Himalayan manuscript art, fine gold leaf highlighting, lush green landscape detail, elegant figure proportions, serene color harmony --ar 9:16" },
+      { id: "tanjore", name: "Tanjore", desc: "Thanjavur art with rich gold leaf embellishments, inlaid semi-precious stone textures, relief work, iconic divine portraits.", prompt: "Tanjore painting style, rich embossed gold foil gilding, embedded gem stone textures, opulent dark background, classic South Indian temple artwork, 3D relief visual quality --ar 9:16" },
+      { id: "chhaya_kathputli", name: "Chhaya kathputli", desc: "Traditional shadow puppet theater, dark silhouette figures, glowing translucent leather cutouts, dramatic backlit screen atmosphere.", prompt: "Chhaya kathputli shadow puppet style, silhouette leather cutout figure, warm backlit translucent parchment screen, dramatic shadow theater lighting, Indian folk silhouette storytelling --ar 9:16" },
+      { id: "andheri_pauranik_roshni", name: "Andheri pauranik roshni", desc: "Dark mythological lighting, dramatic chiaroscuro contrast, glowing divine aura, epic cinematic light beams in atmospheric darkness.", prompt: "Andheri pauranik roshni aesthetic, dark mythological cinematic lighting, intense chiaroscuro contrast, glowing divine aura rays, atmospheric dark fog, epic Indian myth scene, 8k render --ar 9:16" }
+    ];
+    let currentSelectedStyle = "Pattachitra";
+    function renderStyleCards() {
+      const grid = document.getElementById('stylesGrid');
+      grid.innerHTML = artStylesData.map(style => `
+        <div class="style-card">
+          <div>
+            <h3>${style.name}</h3>
+            <p>${style.desc}</p>
+          </div>
+          <div>
+            <div class="code-preview" id="code-view-${style.id}">${style.prompt}</div>
+            <div class="style-actions">
+              <button class="btn-secondary" onclick="copyStyleCode('${style.id}')">Copy Code</button>
+              <button onclick="insertStyleToMaster('${style.name}')">Insert into Prompt</button>
+              <button class="btn-secondary" onclick="toggleCodeView('${style.id}')">View Code</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+    function toggleStep(stepNum) {
+      document.getElementById(\`step-\${stepNum}\`).classList.toggle('completed');
+    }
+    function generateScriptPrompt() {
+      const topic = document.getElementById('scriptTopic').value || "AI and Technology";
+      document.getElementById('generatedScriptPrompt').value = \`Act as an expert YouTube Shorts & Instagram Reels scriptwriter for @skillcircuit. Create a high-retention 60-second video script on topic: "\${topic}". Include voice emotion tags (e.g. [excited], [dramatic pause], [whispering]), visual cue descriptions for AI image generation, and a compelling hook in the first 3 seconds.\`;
+      showToast("Script prompt generated!");
+    }
+    function insertTag(tag) {
+      document.getElementById('voiceoverScript').value += \` \${tag} \`;
+      showToast(\`Inserted \${tag}\`);
+    }
+    function selectStyle(styleName, btnElement) {
+      currentSelectedStyle = styleName;
+      document.querySelectorAll('.style-btn').forEach(b => b.classList.remove('selected'));
+      if(btnElement) btnElement.classList.add('selected');
+      buildMasterPrompt();
+    }
+    function insertStyleToMaster(styleName) {
+      currentSelectedStyle = styleName;
+      document.querySelectorAll('.style-btn').forEach(b => {
+        if(b.textContent.trim() === styleName) b.classList.add('selected');
+        else b.classList.remove('selected');
+      });
+      buildMasterPrompt();
+      showToast(\`Inserted \${styleName} into Master Prompt!\`);
+    }
+    function buildMasterPrompt() {
+      const handle = document.getElementById('creatorHandle').value || "@skillcircuit";
+      const script = document.getElementById('masterScriptInput').value || "Scene description";
+      const styleObj = artStylesData.find(s => s.name.toLowerCase() === currentSelectedStyle.toLowerCase()) || artStylesData[0];
+      document.getElementById('assembledMasterPrompt').value = \`[Creator: \${handle}] \${script} | Art Style: \${styleObj.prompt}\`;
+    }
+    function toggleCodeView(id) {
+      const el = document.getElementById(\`code-view-\${id}\`);
+      el.style.display = el.style.display === 'block' ? 'none' : 'block';
+    }
+    function copyStyleCode(id) {
+      const styleObj = artStylesData.find(s => s.id === id);
+      if(styleObj) {
+        navigator.clipboard.writeText(styleObj.prompt);
+        showToast(\`Copied \${styleObj.name} prompt code!\`);
+      }
+    }
+    function copyToClipboard(elementId) {
+      const val = document.getElementById(elementId).value;
+      if(val) {
+        navigator.clipboard.writeText(val);
+        showToast("Copied to clipboard!");
+      }
+    }
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 2000);
+    }
+    window.onload = function() {
+      renderStyleCards();
+      generateScriptPrompt();
+      buildMasterPrompt();
+    };
+  </script>
+</body>
+</html>
